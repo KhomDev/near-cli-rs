@@ -136,13 +136,18 @@ impl std::str::FromStr for FungibleToken {
     type Err = String;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        // Split at the first character that is neither a digit nor a dot, so a
-        // symbol such as USDC.e or NEAR20 keeps its digits and dots. A sign is
-        // not part of the number, which rejects `+1` and `1.+5`.
+        // Split the leading numeric part from the symbol. Stripping trailing
+        // alphabetic characters mis-parses a symbol that contains a digit or a
+        // dot (USDC.e, USDT.e, NEAR20, $META): it leaves the digit/dot in the
+        // number and fails the integer parse. Split at the first character that
+        // is neither a digit nor a dot instead. A leading `+` is part of the
+        // number: `u128::from_str` accepts it, and the old split did too.
         let trimmed = s.trim();
-        let split_at = trimmed
-            .find(|c: char| !(c.is_ascii_digit() || c == '.'))
-            .unwrap_or(trimmed.len());
+        let digits_from = usize::from(trimmed.starts_with('+'));
+        let split_at = digits_from
+            + trimmed[digits_from..]
+                .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+                .unwrap_or(trimmed.len() - digits_from);
         let num = &trimmed[..split_at];
         let currency = trimmed[split_at..].trim().to_string();
         let res_split: Vec<&str> = num.split('.').collect();
