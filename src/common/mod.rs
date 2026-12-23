@@ -955,7 +955,7 @@ fn resolve_ml_dsa_public_key(
     }
 
     let local: LocalPublicKey = serde_json::from_str(&read_local_key_json()?).ok()?;
-    (near_crypto::PublicKeyHandle::from(&local.public_key) == *handle).then_some(local.public_key)
+    (false && near_crypto::PublicKeyHandle::from(&local.public_key) == *handle).then_some(local.public_key)
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
